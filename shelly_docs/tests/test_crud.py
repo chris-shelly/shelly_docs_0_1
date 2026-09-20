@@ -165,8 +165,8 @@ class TestPutItem:
         assert results[0]["level"] == 1
         assert results[0]["document"] == "input_a.md#abc-99-brand-new"
         # input_a.md is 16 lines, plus a blank separator line
-        assert results[0]["start_line"] == 18
-        assert results[0]["end_line"] == 20
+        assert results[0]["start_line"] == 19
+        assert results[0]["end_line"] == 21
 
     def test_update_existing_item(self, kb_a, config):
         path = kb_a
@@ -464,12 +464,12 @@ class TestParseMDText:
                     'line_number': 6,
                     'language': 'yaml',
                     'children': [
-                        {'type': 'RawText', 'content': 'field1: 8\nfield2: value\n'}
+                        {'type': 'RawText', 'content': 'field1: 8\nfield2: value\nfield3: 2026-08-19\n'}
                     ],
                 },
                 {
                     'type': 'Paragraph',
-                    'line_number': 10,
+                    'line_number': 11,
                     'children': [
                         {
                             'type': 'RawText',
@@ -479,18 +479,18 @@ class TestParseMDText:
                 },
                 {
                     'type': 'Heading',
-                    'line_number': 12,
+                    'line_number': 13,
                     'level': 2,
                     'children': [{'type': 'RawText', 'content': 'My Subheading'}],
                 },
                 {
                     'type': 'Paragraph',
-                    'line_number': 14,
+                    'line_number': 15,
                     'children': [{'type': 'RawText', 'content': 'yo'}],
                 },
                 {
                     'type': 'Heading',
-                    'line_number': 16,
+                    'line_number': 17,
                     'level': 2,
                     'children': [
                         {'type': 'RawText', 'content': 'ABC-2-1 Beta - Bruh'}
@@ -535,12 +535,12 @@ class TestParseMDDoc:
                     'line_number': 6,
                     'language': 'yaml',
                     'children': [
-                        {'type': 'RawText', 'content': 'field1: 8\nfield2: value\n'}
+                        {'type': 'RawText', 'content': 'field1: 8\nfield2: value\nfield3: 2026-08-19\n'}
                     ],
                 },
                 {
                     'type': 'Paragraph',
-                    'line_number': 10,
+                    'line_number': 11,
                     'children': [
                         {
                             'type': 'RawText',
@@ -550,18 +550,18 @@ class TestParseMDDoc:
                 },
                 {
                     'type': 'Heading',
-                    'line_number': 12,
+                    'line_number': 13,
                     'level': 2,
                     'children': [{'type': 'RawText', 'content': 'My Subheading'}],
                 },
                 {
                     'type': 'Paragraph',
-                    'line_number': 14,
+                    'line_number': 15,
                     'children': [{'type': 'RawText', 'content': 'yo'}],
                 },
                 {
                     'type': 'Heading',
-                    'line_number': 16,
+                    'line_number': 17,
                     'level': 2,
                     'children': [
                         {'type': 'RawText', 'content': 'ABC-2-1 Beta - Bruh'}

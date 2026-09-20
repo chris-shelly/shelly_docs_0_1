@@ -6,6 +6,7 @@ I have some text here.
 ```yaml (data)
 field1: 8
 field2: value
+field3: 2026-08-19
 ```
 I have some more text here.
 

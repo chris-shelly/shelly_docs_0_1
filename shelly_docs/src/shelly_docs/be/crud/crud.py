@@ -36,13 +36,29 @@ def get_items(path: str, config: dict) -> list[dict]:
     items = items + process_shelly_docs_items(doc, path, config)
   return items
 
+
+from datetime import date, datetime, time
+def _json_default(value):
+   """
+   Serialize the values `json` does not cover
+ natively.
+
+   ruamel loads a bare `last_checked: 2026-08-19`
+ as a `datetime.date`, which `json.dumps`
+   rejects outright. Anything else exotic falls
+ back to `str()`, so that one odd value in
+   one data block cannot abort a whole `kb update`.
+   """
+   if isinstance(value, (date, datetime, time)):
+     return value.isoformat()
+   return str(value)
 class JsonAdapter:
     __slots__ = ("obj",)
     def __init__(self, obj):
         self.obj = obj
     def __conform__(self, protocol):
         if protocol is sqlite3.PrepareProtocol:
-            return json.dumps(self.obj)
+            return json.dumps(self.obj, default=_json_default)
 
 def write_items_to_state(path: str) -> None:
   """
