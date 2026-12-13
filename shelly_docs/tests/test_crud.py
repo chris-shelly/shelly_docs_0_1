@@ -118,6 +118,12 @@ class TestWriteItemsToState:
         keys = list(state["items"].keys())
         assert len(keys) == len(set(keys))
 
+    def test_character_encoding(self, kb_f):
+        """
+        Using a KB with an item that has characters not supported by 'path.read_text()' by default, update the knowledge base
+        """
+        crud.write_items_to_state(kb_f)
+        assert (Path(kb_f) / "state.yaml").exists()
 
 class TestGetState:
     def test_reads_state(self, kb_a):

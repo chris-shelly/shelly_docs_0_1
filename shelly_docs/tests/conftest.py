@@ -49,6 +49,13 @@ def kb_d(tmp_path):
 def kb_e(tmp_path):
     return setup_template_kb(tmp_path, "e")
 
+@pytest.fixture
+def kb_f(tmp_path):
+    """
+    KB folder where one of the items has a character unsupported by default 
+    """
+    return setup_template_kb(tmp_path, "f") 
+
 import sqlite3
 @pytest.fixture(scope="function")
 def test_db(tmp_path):
