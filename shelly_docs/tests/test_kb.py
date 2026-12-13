@@ -171,6 +171,41 @@ class TestKnowledgeBaseCreateItem:
     keys = execute_query(conn, "SELECT * FROM item_keys")
     print("keys", keys)
 
+class TestKnowledgeBaseCreateMultipleItems:
+  def test_create_item_existing_file(self, kb_a):
+    print("kb_path", kb_a)
+    kb = KnowledgeBase(kb_a)
+    # create items as ABC-4 and ABC-5
+    print("creating item")
+    candidate_items = [
+      {
+        "file": "input_a.md",
+        "item_type": "ABC",
+        "item_name": "Making stuff",
+        "item_data": {"status": "todo"},
+        "item_content": "I have some content here",
+        "parent_key": None,
+      },
+      {
+        "file": "input_a.md",
+        "item_type": "ABC",
+        "item_name": "Making even more stuff",
+        "item_data": {"status": "in_progress"},
+        "item_content": "I have even more content here",
+        "parent_key": None,
+      }
+    ]
+    kb.create_items(candidate_items)
+    # check for the item after creating it
+    created_item = kb.get_item("ABC-4")
+    print("created_item", created_item)
+    print("kb_state", kb.state)
+    assert created_item.heading == "# ABC-4 Making stuff"
+    created_item = kb.get_item("ABC-5")
+    print("created_item", created_item)
+    print("kb_state", kb.state)
+    assert created_item.heading == "# ABC-5 Making even more stuff"
+
   
 
 class TestKnowledgeBaseUpdateItem:

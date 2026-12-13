@@ -36,6 +36,27 @@ def make_item_key(kb: KnowledgeBase, parent_key: str, item_type: str) -> str:
     return ids.get(item_type).get("next")
 
 
+def _increment_key(key: str) -> str:
+  """'ABC-4' -> 'ABC-5', 'ABC-2-1' -> 'ABC-2-2'"""
+  head, tail = key.rsplit("-", 1)
+  return f"{head}-{int(tail) + 1}"
+
+
+def reserve_item_key(kb: KnowledgeBase, parent_key: str, item_type: str, item_key: str) -> None:
+  """
+  Mark `item_key` as used in the in-memory `kb.state['ids']` so the next call to
+  `make_item_key` returns a fresh key, without re-reading the whole Knowledge Base.
+  Mirrors how `crud.write_items_to_state` maintains `next`.
+  """
+  type_ids = kb.state['ids'][item_type]
+  if parent_key:
+    type_ids[parent_key]["next"] = _increment_key(item_key)
+  else:
+    type_ids["next"] = _increment_key(item_key)
+  # register the new key so a later candidate in the same batch can use it as a parent
+  type_ids.setdefault(item_key, {"next": f"{item_key}-1"})
+
+
 class KnowledgeBase:
   """
   A knowledge base for a given directory
@@ -97,6 +118,80 @@ class KnowledgeBase:
     crud.write_items_to_state(self.path_str)
     self.state = self.yaml.load(self.state_file.read_text())
     return self.get_item(item_key)
+
+  def create_items(self, candidate_items: list[dict]) -> list[Item]:
+    """
+    Create items from a list of candidate items
+
+    each candidate item is a dict of the following
+    ```
+    {
+      "file": str,
+      "item_type": str,
+      "item_name": str,
+      "item_data": dict,
+      "item_content": str,
+      "parent_key": str | None,
+    }
+    ```
+    """
+    # confirm item is valid and write it directly to the knowledge base files
+    created_keys = []
+    for candidate_item in candidate_items:
+      file = candidate_item.get("file")
+      item_type = candidate_item.get("item_type")
+      item_name = candidate_item.get("item_name")
+      item_data = candidate_item.get("item_data")
+      item_content = candidate_item.get("item_content")
+      parent_key = candidate_item.get("parent_key")
+      # given the item type (and parent) determine what the key should be
+      def make_item_dict(item_key):
+        """
+        to create the item, we need to make a python dictionary out of the data
+
+        needs:
+        - 'title' (includes key and name, ex. "ABC-99 Brand New")
+        - 'markdown' ()
+        - 'path' (target .md file)
+        """
+        # if there's a parent item in the same file, must add the appropriate number of hashtags to the heading
+          # check if there's a parent
+          # if so, check if it's in the same file
+          # the level of this item will be one deeper than that of its parent
+            # recall that 'level' referes to depth in a file, not about the number of parents it has.
+        level = 1
+        if (parent_key is not None):
+          parent = self.state.get('items',{}).get(parent_key,None)
+          #print("parent.get('path')", parent.get('path'))
+          #print("file",file)
+          if parent.get('path').split("#")[0] == file:
+            level = parent.get('level') + 1
+        # build the correct title
+        return {
+          "title": f"{item_key} {item_name.strip("\n")}", # strip new lines
+          "markdown": f"{"#"*level} {item_key} {item_name.strip("\n")}\n```yaml (data)\n{self.yaml.dump(item_data)}```\n{item_content}", # raw content
+          "path": file
+          } 
+      def valid_item_type():
+        return (item_type in self.shelly_docs_obj.get('item_tags'))
+      # config refers to the shellydocs.yaml we use to verify item types
+      
+      item_key = make_item_key(self,parent_key,item_type)
+      item_dict = make_item_dict(item_key)
+      #print(item_dict)
+      if valid_item_type():
+        #print("creating item")
+        crud.put_item(self.path_str, item_key, item_dict, self.shelly_docs_obj)
+        # `self.state` is only refreshed after the loop, so claim the key in memory now;
+        # otherwise the next candidate gets the same key and overwrites this item
+        reserve_item_key(self, parent_key, item_type, item_key)
+        created_keys.append(item_key)
+
+    # update state after writing ALL of the candidate items to files
+    crud.write_items_to_state(self.path_str)
+    self.state = self.yaml.load(self.state_file.read_text())
+    return [self.get_item(key) for key in created_keys]
+
 
   def get_item(self, item_key: str) -> Item:
     """

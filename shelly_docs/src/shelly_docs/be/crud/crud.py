@@ -464,7 +464,7 @@ def put_item(path: str, item_key: str, item: dict, config: dict):
     raise ValueError("key not assigned correctly")
   processed_item["document"] = processed_item['path']
   processed_item["data_block"] = yaml.dump(processed_item["data"])
-  processed_item.setdefault("end_line", None)
+  processed_item.setdefault("end_line", processed_item["start_line"] + block_length)
   processed_item.setdefault("level", None)
 
   if existing_rows:
